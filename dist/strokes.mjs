@@ -1,7 +1,7 @@
 /* Physical impasto: the sheet and its irregular bristle silhouette live in parent
    paint coordinates. Zoom never changes their opacity, scale, or registration. */
-import {hash,random,limit,DEFAULT_SEED} from './atlas.mjs?edition=4.1';
-import {STEP} from './match.mjs?edition=4.1';
+import {hash,random,limit,DEFAULT_SEED} from './atlas.mjs?edition=5.0';
+import {STEP} from './match.mjs?edition=5.0';
 const unit=i=>i/(STEP-1), Q=v=>Math.round(limit(v,0,1)*(STEP-1));
 export const WINDOW=.31;
 export function rawMarks(sp){if(sp.id==='opening:'+DEFAULT_SEED)return [[.551,.790,.265]];

@@ -1,3 +1,10 @@
+# V5 regression: repeated-color branches
+
+- The gold/ochre temple screenshot motivated the fix. A reproducible raster test starts with that temple material and follows the warmest sampled patch at every one of 32 successive levels. No subject is repeated within the preceding eight; at least ten distinct motifs occur, even when the pigment family remains warm. The test also compares consecutive source plates.
+- A packed 12-level journey reproduces its exact subject and branch history, and reversing/re-entering returns the same scene. The history is bounded and derived from the saved coordinates, not wall-clock time or global session state.
+- 16 subjects use distinct foreground source plates. The renderer keeps the pigment perimeter and relaxes the interior color correction, preventing a monochromatic glaze from dominating every child.
+- Reproduce the warm route contact sheet: `node tools/diversity.cjs`. All previous geometry, raster, and interaction tests still pass: **24 passed, zero skipped or failed**. The earlier V4 video and measurements below document the original opening path.
+
 # Release verification: physical brushstroke windows (V4 renderer)
 
 ## What was actually checked

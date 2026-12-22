@@ -2,7 +2,7 @@
    is locked to (painting seed, octave, cell); movement changes only projection.
    It follows the underlying pigment's local direction and neighboring color.
    Tiles are an internal cache, not a grid of pictures or a screen-space filter. */
-import {limit} from './atlas.mjs?edition=4.1';
+import {limit} from './atlas.mjs?edition=5.0';
 function mix(a,b,c,d){let n=(a^Math.imul(b+1031,1103515245)^Math.imul(c+887,1597334677)^Math.imul(d+29,3812015801))>>>0;n=Math.imul(n^(n>>>16),2246822507)>>>0;return Math.imul(n^(n>>>13),3266489909)>>>0}
 const lerp=(a,b,t)=>a+(b-a)*t,frac=n=>((n>>>0)&65535)/65536,SS=128,SH=85,TW=176,TH=117,N=21;
 const bell=d=>{d=Math.abs(d);if(d>=1.45)return 0;const t=1-d/1.45;return t*t*(3-2*t)};

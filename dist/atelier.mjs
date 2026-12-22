@@ -1,8 +1,8 @@
-import {paintStudy,plan,needed,TITLES} from './studio.mjs?edition=4.1';import {random,hash,DEFAULT_SEED} from './atlas.mjs?edition=4.1';import {probe,summarize,score,childSpec,constrain,anchorCoarse,STEP,lensBox,boxAt} from './match.mjs?edition=4.1';import {uq,q} from './journey.mjs?edition=4.1';
-import {geometry,markerCoordinates,rawMarks,clipStroke,rim,isInside} from './strokes.mjs?edition=4.1';
-import {makeOutpaint} from './outpaint.mjs?edition=4.1';
-import {makePigmentField} from './pigment-detail.mjs?edition=4.1';
-import {natural,GRID,colorAt} from './match.mjs?edition=4.1';
+import {paintStudy,plan,needed,TITLES,MOTIFS} from './studio.mjs?edition=5.0';import {random,hash,DEFAULT_SEED} from './atlas.mjs?edition=5.0';import {probe,summarize,score,childSpec,constrain,anchorCoarse,STEP,lensBox,boxAt} from './match.mjs?edition=5.0';import {uq,q} from './journey.mjs?edition=5.0';
+import {geometry,markerCoordinates,rawMarks,clipStroke,rim,isInside} from './strokes.mjs?edition=5.0';
+import {makeOutpaint} from './outpaint.mjs?edition=5.0';
+import {makePigmentField} from './pigment-detail.mjs?edition=5.0';
+import {natural,GRID,colorAt} from './match.mjs?edition=5.0';
 const S={x:.31,y:.31,w:.38,h:.38};
 export function renderWide(target,spec,assets,make,quality=1){paintStudy(target,spec,assets,quality);if(spec.guide){constrain(target,spec.guide,make);bindPigment(target,spec.guide,make)}return target}
 function bindPigment(target,G,make){if(!G.context)return;const own=summarize(target,make),far=G.context,w=target.width,h=target.height,g=target.getContext('2d',{willReadFrequently:true}),pic=g.getImageData(0,0,w,h),a=pic.data,c=G.cut,N=13,d=new Float32Array(N*N*3);for(let i=0;i<d.length;i++)d[i]=far.field[i]-own.field[i];
@@ -10,7 +10,7 @@ function bindPigment(target,G,make){if(!G.context)return;const own=summarize(tar
 export function cutWide(target,wide,spec){const r=spec.guide?.cut||{x:0,y:0,w:1,h:1},c=target.getContext('2d');c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(wide,r.x*wide.width,r.y*wide.height,r.w*wide.width,r.h*wide.height,0,0,target.width,target.height);return target}
 export function renderSpec(target,spec,assets,make,quality=1){if(!spec.guide)return renderWide(target,spec,assets,make,quality);const w=Math.ceil(target.width/S.w);return cutWide(target,renderWide(make(w,Math.round(w/1.5)),spec,assets,make,quality),spec)}
 export const detailTitles={fjord:'The Cerulean Passage',grove:'Beneath the Green Canopy',alpine:'The Pearl Summits',mesa:'The Ochre Bluffs',vineyard:'The Golden Terraces',nocturne:'A Violet Nocturne',riviera:'The Painted Anchorage',arcade:'The Garden Arcade',aurora:'Emerald Afterglow'};
-export function titleFor(sp){return ({canal:'The Ochre Grand Canal',terrace:'The Sunlit Colonnade',garden:'Garden on the Seine',cypresses:'The Cypress Meadows',lagoon:'The Painted Lagoon'})[sp.motif]||(sp.guide?detailTitles[sp.kind]:TITLES[sp.kind])}
+export function titleFor(sp){return MOTIFS[sp.motif]?.title||(sp.guide?detailTitles[sp.kind]:TITLES[sp.kind])}
 export function makeAtelier({make,materials,opening}){const low=new Map,wides=new Map,pairs=new Map,markCache=new Map,trim=(m,n)=>{while(m.size>n)m.delete(m.keys().next().value)},take=(m,k)=>{if(!m.has(k))return null;const v=m.get(k);m.delete(k);m.set(k,v);return v};
  function canonical(sp){let a=take(low,sp.id);if(a)return a;a=make(390,260);if(sp.id==='opening:'+DEFAULT_SEED)a.getContext('2d').drawImage(opening,0,0,390,260);else if(sp.guide)cutWide(a,wide(sp),sp);else renderWide(a,sp,materials,make,.5);low.set(sp.id,a);trim(low,20);return a}
  function wide(sp){if(!sp.guide)return canonical(sp);let a=take(wides,sp.id);if(a)return a;a=renderWide(make(438,292),sp,materials,make,.43);wides.set(sp.id,a);trim(wides,28);return a}
@@ -21,8 +21,22 @@ export function makeAtelier({make,materials,opening}){const low=new Map,wides=ne
  function derive(sp,x,y){const id=sp.id+'|'+x+','+y;let cached=take(pairs,id);if(cached)return cached;
   const m=marks(sp).find(t=>t.x===x&&t.y===y)||marker(sp,x,y,-1),guide=probeAt(sp,x,y,m.outer.w*.60);guide.cut=m.cut;guide.stroke=m;guide.context=summarize(canonical(sp),make,m.outer);
   if(m.major===0&&BigInt(sp.level)<0n){const v={spec:natural(sp.world,BigInt(sp.level)+1n),guide,auto:true};pairs.set(id,v);trim(pairs,55);return v}
-  let best=Infinity,choice;const avoid=plan(sp).front;for(let k=0;k<3;k++){const opt=childSpec(sp,x,y,guide,k),thumb=make(96,64);opt.avoidFront=avoid;const bank={fjord:['canal','lagoon','garden'],alpine:['terrace','garden','lagoon'],grove:['cypresses','garden'],vineyard:['cypresses','terrace'],mesa:['terrace','canal'],riviera:['canal','lagoon'],arcade:['canal','terrace'],nocturne:['lagoon','garden'],aurora:['garden','lagoon']};const ms=bank[guide.family]||bank.riviera;opt.motif=(sp.id==='opening:'+DEFAULT_SEED&&m.major===0)?'canal':ms[opt.seed%ms.length];paintStudy(thumb,opt,materials,0);const info=summarize(thumb,make,S),cost=score(info,guide)+Math.max(0,13-info.energy)*.68;if(cost<best){best=cost;choice=opt}}
-  const val={spec:choice,guide};pairs.set(id,val);trim(pairs,55);return val}
+  // Color and contour guide the glaze, not the subject. Keep a bounded,
+  // deterministic history in each branch so a yellow stroke cannot select the
+  // same temple forever. Every subject has a distinct dominant source plate.
+  let best=Infinity,choice;const history=[...new Set([sp.motif,...(sp.recentMotifs||[])].filter(Boolean))].slice(0,8);
+  const avoid=plan(sp).front, openingCanal=sp.id==='opening:'+DEFAULT_SEED&&m.major===0;
+  const preferred={fjord:['canal','lagoon','garden','sailboat','harbor'],alpine:['peaks','valley','waterfall','mist'],grove:['cypresses','garden','avenue','meadow'],vineyard:['cypresses','terrace','meadow','ruins','valley'],mesa:['terrace','gorge','ruins','piazza'],riviera:['canal','lagoon','sailboat','valley'],arcade:['canal','terrace','piazza','harbor'],nocturne:['lagoon','garden','mist','harbor'],aurora:['garden','lagoon','mist','peaks']};
+  const fav=preferred[guide.family]||preferred.riviera, rng=random(hash(id+'|subject-v5'));
+  const ranked=Object.keys(MOTIFS).filter(name=>!history.includes(name)&&MOTIFS[name].front+'-ground'!==avoid).map(name=>({name,rank:rng()+(fav.includes(name)?0:.35)})).sort((a,b)=>a.rank-b.rank);
+  const candidates=openingCanal?Array(3).fill('canal'):ranked.slice(0,5).map(o=>o.name);
+  for(let k=0;k<candidates.length;k++){const opt=childSpec(sp,x,y,guide,k),thumb=make(96,64);
+   opt.motif=candidates[k];opt.recentMotifs=history;
+   paintStudy(thumb,opt,materials,0);const info=summarize(thumb,make,S);
+   const cost=score(info,guide)+Math.max(0,13-info.energy)*.68+(openingCanal||fav.includes(opt.motif)?0:2.0);
+   if(cost<best){best=cost;choice=opt}}
+
+  guide.paletteRelease=!openingCanal;const val={spec:choice,guide};pairs.set(id,val);trim(pairs,55);return val}
  function matchOuter(sp){const m=marks(sp)[0],v=derive(sp,m.x,m.y);return{x:m.x,y:m.y,guide:v.guide}}
  return{canonical,wide,marks,hit,derive,matchOuter}
 }

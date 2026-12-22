@@ -1,4 +1,4 @@
-import {limit} from './atlas.mjs?edition=4.1';import {natural,STEP,boxAt,lensBox} from './match.mjs?edition=4.1';
+import {limit} from './atlas.mjs?edition=5.0';import {natural,STEP,boxAt,lensBox} from './match.mjs?edition=5.0';
 export const q=x=>Math.round(limit(x,0,1)*(STEP-1)),uq=x=>x/(STEP-1);
 const near=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2<.035**2,point=(x,y)=>({x,y});
 export function makeJourney(seed,api,level=0n){return {seed,api,node:{spec:natural(seed,level),up:null},p:0,edge:null,last:point(.5,.5)}}

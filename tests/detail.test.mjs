@@ -23,3 +23,36 @@ test('same two pigments in opposing silhouettes transfer different shapes, not j
 });
 test('the main stroke already exists, grows in parent coordinates, fills the frame and exactly retraces a fractional view',withRaster,async()=>{const {make,studio,opening}=await data(),j=makeJourney('Aurelia',studio),m=studio.marks(j.node.spec)[0],X=m.x/4095,Y=m.y/4095,paint=makePlayer(make),out=make(336,224),get=(sp,wide)=>sp.id==='opening:Aurelia'?opening:wide?studio.wide(sp):studio.canonical(sp),frame=()=>{paint(out,j,get);return pixels(out)};const root=frame(),bare=makeJourney('Aurelia',{...studio,marks:()=>[]});paint(out,bare,get);const flat=pixels(out);let inside=0,outside=0,total=0;for(let y=0,i=0;y<224;y++)for(let x=0;x<336;x++,i+=4){const d=Math.max(...[0,1,2].map(k=>Math.abs(root[i+k]-flat[i+k])));if(d<3)continue;total++;if(x/336>=m.outer.x-.002&&x/336<=m.outer.x+m.outer.w+.002&&y/224>=m.outer.y-.002&&y/224<=m.outer.y+m.outer.h+.002)inside++;else outside++}assert.ok(inside>275);assert.ok(outside<8,'a physical stroke does not alter parent pixels elsewhere');travel(j,.44,X,Y);const mid=frame();assert.ok(mid.equals(frame()),'pause does not shimmer');const b=lensBox(.44,j.edge.box);assert.ok(Math.abs(b.w-j.edge.box.w**.44)<1e-9);travel(j,.56,X,Y);const land=frame();const independent=makeJourney('Aurelia',studio);independent.node=j.node;paint(out,independent,get);assert.ok(land.equals(pixels(out)),'all four corners are in the child at handoff');travel(j,-.56,X,Y);assert.ok(mid.equals(frame()),'reverse movement returns identical pixels');travel(j,-.44,X,Y);assert.ok(root.equals(frame()),'exact original stroke remains present')});
 test('outward parent has the known seed painting pre-embedded in its primary stroke; handoff is continuous',withRaster,async()=>{const {make,studio,opening}=await data(),j=makeJourney('Aurelia',studio),paint=makePlayer(make),out=make(270,180),get=(s,w)=>s.id==='opening:Aurelia'?opening:w?studio.wide(s):studio.canonical(s),frame=()=>{paint(out,j,get);return pixels(out)};const start=frame();travel(j,-.00001,.5,.5);assert.equal(j.node.spec.level,'-1');const near=frame();let e=0;for(let i=0;i<start.length;i++)e+=Math.abs(start[i]-near[i]);assert.ok(e/start.length<6,'near-identical natural join: '+e/start.length);travel(j,-.99999,.5,.5);const m=studio.marks(j.node.spec)[0],e0=studio.derive(j.node.spec,m.x,m.y);assert.equal(e0.spec.id,'opening:Aurelia');travel(j,1,.5,.5);assert.equal(j.node.spec.id,'opening:Aurelia');assert.ok(frame().equals(start))});
+
+test('warm repeated-color routes do not revisit the same source painting for eight generations',withRaster,async()=>{
+ const {make,studio}=await data(),root=natural('Aurelia');
+ const base=studio.derive(root,q(.12),q(.80)).spec;
+ const start={...base,id:base.id+'-warm-temple-regression',motif:'terrace',recentMotifs:[]};
+ const motifs=new Set, families=new Set, history=['terrace'];let sp=start;
+ for(let i=0;i<32;i++){
+  // Seek the warmest actual visible patch, just as continuously following gold paint.
+  const c=studio.canonical(sp),g=c.getContext('2d'),{data:rgba}=g.getImageData(0,0,c.width,c.height);
+  let best=-Infinity,point;
+  for(let y=45;y<c.height-25;y+=18)for(let x=25;x<c.width-25;x+=18){const k=(y*c.width+x)*4,r=rgba[k],v=rgba[k+1],b=rgba[k+2],score=r+v-1.65*b;if(score>best){best=score;point=[q(x/c.width),q(y/c.height)]}}
+  const e=studio.derive(sp,...point),next=e.spec;
+  assert.ok(!history.slice(-8).includes(next.motif),`repeat after ${history.join(',')}: ${next.motif}`);
+  assert.notEqual(plan(sp).front,plan(next).front);
+  motifs.add(next.motif);families.add(e.guide.family);history.push(next.motif);
+  assert.equal(studio.derive(sp,...point).spec.motif,next.motif);
+  sp=next;
+ }
+ assert.ok(motifs.size>=10,`only ${motifs.size} motifs`);
+ // Reconstruct after the LRU caches have been exercised: not session-random.
+ assert.equal(studio.derive(root,q(.12),q(.80)).spec.motif,base.motif);
+});
+
+test('history is branch-local and reproducible from a packed deep link',withRaster,async()=>{
+ const {studio}=await data(),j=makeJourney('Aurelia',studio);
+ for(let i=0;i<12;i++)travel(j,1,.52,.68,true);
+ const a=pack(j),b=unpack(a,studio);
+ assert.equal(b.node.spec.motif,j.node.spec.motif);
+ assert.deepEqual(b.node.spec.recentMotifs,j.node.spec.recentMotifs);
+ const original=j.node.spec.id,motif=j.node.spec.motif;
+ travel(j,-1,.52,.68);travel(j,1,.52,.68);
+ assert.equal(j.node.spec.id,original);assert.equal(j.node.spec.motif,motif);
+});

@@ -1,6 +1,6 @@
 /* The detail lens. Its input is the exact selected pigment and the surrounding image,
    never the wall-clock, a tile row, a nearby hotspot, or a preselected scene. */
-import {limit as clamp,ease,hash,random,DEFAULT_SEED,tileSpec} from './atlas.mjs?edition=4.1';
+import {limit as clamp,ease,hash,random,DEFAULT_SEED,tileSpec} from './atlas.mjs?edition=5.0';
 export const GRID=13,SPAN=.175,STEP=4096;
 const smooth=(a,b,v)=>ease(clamp((v-a)/(b-a),0,1)), lum=(r,g,b)=>.25*r+.62*g+.13*b;
 export const boxAt=(x,y,span=SPAN)=>({x:clamp(x-span/2,0,1-span),y:clamp(y-span/2,0,1-span),w:span,h:span});
@@ -42,7 +42,11 @@ export function constrain(cnv,G,make){if(!G)return cnv;const w=cnv.width,h=cnv.h
  // Original fine oil details and contrast remain; low-frequency color geometry is inherited.
  const map=new Float32Array(N*N*3);for(let i=0;i<N*N;i++){const xx=(i%N)/(N-1)-G.fx,yy=(i/N|0)/(N-1)-G.fy,wf=.58*Math.exp(-34*(xx*xx+yy*yy)),j=i*3;for(let k=0;k<3;k++){const target=f[j+k]*(1-wf)+G.focus[k]*wf,rec=(G.energy<13?.39:.29)*(1-.44*G.coherence)*(lum(o[j],o[j+1],o[j+2])-lum(...own.mean));map[j+k]=preserve*(target-o[j+k])+.065*(tm[k]-own.mean[k])+rec}}
  for(let y=0,i=0;y<h;y++){const Y=y/(h-1)*(N-1),iy=Y|0,v=Y-iy;for(let x=0;x<w;x++,i+=4){const X=x/(w-1)*(N-1),ix=X|0,u=X-ix,j=(iy*N+ix)*3,jr=(iy*N+Math.min(ix+1,N-1))*3,jb=(Math.min(iy+1,N-1)*N+ix)*3,jbr=(Math.min(iy+1,N-1)*N+Math.min(ix+1,N-1))*3;
-  for(let k=0;k<3;k++){const d=(map[j+k]*(1-u)+map[jr+k]*u)*(1-v)+(map[jb+k]*(1-u)+map[jbr+k]*u)*v;a[i+k]=clamp(a[i+k]+d,0,255)}
+  // Keep the parent pigment integral at the stroke's perimeter. Inside its
+  // tiny landscape, preserve the original subject palette rather than
+  // recursively adding near-white/yellow glaze until it saturates every pixel.
+  const cut=G.paletteRelease&&G.cut,rad=cut?Math.max(Math.abs(x/(w-1)-.5)/cut.w,Math.abs(y/(h-1)-.5)/cut.h):1,gain=cut?.36+.64*smooth(.4,.95,rad):1;
+  for(let k=0;k<3;k++){const d=(map[j+k]*(1-u)+map[jr+k]*u)*(1-v)+(map[jb+k]*(1-u)+map[jbr+k]*u)*v;a[i+k]=clamp(a[i+k]+d*gain,0,255)}
  }}ctx.putImageData(pix,0,0);return cnv}
 
 export function anchorCoarse(cnv,G,make){if(!G)return cnv;const N=GRID,w=cnv.width,h=cnv.height,g=cnv.getContext('2d',{willReadFrequently:true}),im=g.getImageData(0,0,w,h),a=im.data;
