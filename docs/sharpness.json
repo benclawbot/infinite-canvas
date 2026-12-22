@@ -1,0 +1,51 @@
+{
+  "description": "Mean absolute four-neighbour Laplacian on uncompressed 8-bit luminance; spatial detail indicator, not a perception or motion guarantee.",
+  "sample": "640x426, established seed Aurelia, single water brushstroke, source frame sequence; 48 px patch median.",
+  "samples": [
+    {
+      "progress": 0.0,
+      "mean_laplacian": 12.67,
+      "median_48px_patch": 5.79
+    },
+    {
+      "progress": 0.052,
+      "mean_laplacian": 11.73,
+      "median_48px_patch": 6.46
+    },
+    {
+      "progress": 0.155,
+      "mean_laplacian": 11.07,
+      "median_48px_patch": 7.32
+    },
+    {
+      "progress": 0.351,
+      "mean_laplacian": 11.76,
+      "median_48px_patch": 7.81
+    },
+    {
+      "progress": 0.496,
+      "mean_laplacian": 12.65,
+      "median_48px_patch": 6.61
+    },
+    {
+      "progress": 0.702,
+      "mean_laplacian": 13.03,
+      "median_48px_patch": 10.41
+    },
+    {
+      "progress": 0.847,
+      "mean_laplacian": 10.44,
+      "median_48px_patch": 10.48
+    },
+    {
+      "progress": 0.95,
+      "mean_laplacian": 8.13,
+      "median_48px_patch": 8.52
+    },
+    {
+      "progress": 1,
+      "mean_laplacian": 7.59,
+      "median_48px_patch": 7.31
+    }
+  ]
+}

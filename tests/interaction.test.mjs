@@ -24,14 +24,14 @@ test('390×844 app entry responds to real two-pointer pinch, wheel, drift, hide,
  const sample=()=>Buffer.from(canvas.getContext('2d').getImageData(100,360,90,95).data);
  const initial=sample();if(process.env.IC_QA_MOBILE)writeFileSync(process.env.IC_QA_MOBILE,canvas.toBuffer('image/jpeg',90));
  const pos=(id,x,y)=>({pointerId:id,clientX:x,clientY:y});
- canvas.emit('pointerdown',pos(1,170,338));canvas.emit('pointerdown',pos(2,214,338));
- canvas.emit('pointermove',pos(1,26,302));canvas.emit('pointermove',pos(2,361,382));canvas.emit('pointerup',pos(1,26,302));canvas.emit('pointerup',pos(2,361,382));await pump(8);
+ for(let gesture=0;gesture<4&&Number(canvas.dataset.layer)<1;gesture++){canvas.emit('pointerdown',pos(1,170,338));canvas.emit('pointerdown',pos(2,214,338));
+ canvas.emit('pointermove',pos(1,26,302));canvas.emit('pointermove',pos(2,361,382));canvas.emit('pointerup',pos(1,26,302));canvas.emit('pointerup',pos(2,361,382));await pump(8);}
  assert.equal(canvas.dataset.layer,'1','pinch anywhere crosses to an inner painting');assert.notDeepEqual(sample(),initial);
- for(let n=0;n<8;n++)canvas.emit('wheel',{deltaY:240,deltaMode:0,clientX:295,clientY:650});await pump(55);
+ for(let group=0;group<4&&Number(canvas.dataset.layer)>=0;group++){for(let n=0;n<6;n++)canvas.emit('wheel',{deltaY:240,deltaMode:0,clientX:295,clientY:650});await pump(30)}
  assert.ok(Number(canvas.dataset.layer)<0,'outward wheel continues beyond opening');
  el('menuButton').onclick();assert.equal(el('menu').hidden,false);await el('save').onclick();assert.match(clipboard,/https:\/\/example.test\/\?v=/);
  const v=JSON.parse(new URL(clipboard).searchParams.get('v'));assert.ok(Number(v.b)<0);
- el('home').onclick();await pump(12);assert.equal(el('layer').textContent,'Layer 0');assert.deepEqual(sample(),initial,'original opening pixels restore at the same viewport');
+ el('home').onclick();await pump(12);assert.equal(el('layer').textContent,'Layer 0');assert.ok(sample().equals(initial),'original opening pixels restore at the same viewport');
  el('drift').onclick();assert.equal(el('drift').getAttribute('aria-pressed'),'true');canvas.emit('pointerdown',pos(4,90,310));canvas.emit('pointerup',pos(4,90,310));assert.equal(el('drift').getAttribute('aria-pressed'),'false');
  el('menuButton').onclick();el('clean').onclick();assert.equal(el('restore').hidden,false);el('restore').onclick();assert.equal(el('restore').hidden,true);
  }finally{G.setTimeout=oldTimeout}

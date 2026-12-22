@@ -1,12 +1,12 @@
 /* The detail lens. Its input is the exact selected pigment and the surrounding image,
    never the wall-clock, a tile row, a nearby hotspot, or a preselected scene. */
-import {limit as clamp,ease,hash,random,DEFAULT_SEED,tileSpec} from './atlas.mjs';
-export const GRID=13,SPAN=.208,STEP=4096;
+import {limit as clamp,ease,hash,random,DEFAULT_SEED,tileSpec} from './atlas.mjs?edition=4.1';
+export const GRID=13,SPAN=.175,STEP=4096;
 const smooth=(a,b,v)=>ease(clamp((v-a)/(b-a),0,1)), lum=(r,g,b)=>.25*r+.62*g+.13*b;
 export const boxAt=(x,y,span=SPAN)=>({x:clamp(x-span/2,0,1-span),y:clamp(y-span/2,0,1-span),w:span,h:span});
-export function lensBox(p,box){const t=clamp(p/.64,0,1),u=t*t*(3-2*t),w=Math.exp(Math.log(box.w)*u),k=(1-w)/(1-box.w);return{x:box.x*k,y:box.y*k,w,h:w}}
-export function probe(source,x,y,out,P=GRID){
- const c=out(P,P),g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';const bx=boxAt(x,y);
+export function lensBox(p,box){const w=Math.exp(Math.log(box.w)*clamp(p,0,1)),k=(1-w)/(1-box.w);return{x:box.x*k,y:box.y*k,w,h:w}}
+export function probe(source,x,y,out,P=GRID,span=SPAN){
+ const c=out(P,P),g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';const bx=boxAt(x,y,span);
  g.drawImage(source,bx.x*source.width,bx.y*source.height,bx.w*source.width,bx.h*source.height,0,0,P,P);
  const px=g.getImageData(0,0,P,P).data,field=[];
  for(let i=0;i<px.length;i+=4)field.push(px[i],px[i+1],px[i+2]);
@@ -31,16 +31,23 @@ export function childSpec(parent,qx,qy,guide,variant=0){const n=signatureSeed(pa
 export function colorAt(G,u,v,channel){const N=GRID,x=clamp(u,0,1)*(N-1),y=clamp(v,0,1)*(N-1),ix=x|0,iy=y|0,dx=x-ix,dy=y-iy,at=(j,k)=>G.field[(Math.min(N-1,k)*N+Math.min(N-1,j))*3+channel];return(at(ix,iy)*(1-dx)+at(ix+1,iy)*dx)*(1-dy)+(at(ix,iy+1)*(1-dx)+at(ix+1,iy+1)*dx)*dy}
 function gaussLine(ridge,i){let s=0,w=0;for(let k=-2;k<=2;k++){let f=3-Math.abs(k);s+=ridge[clamp(i+k,0,ridge.length-1)]*f;w+=f}return s/w}
 export function score(candidate,G){let N=GRID;let distance=0,edges=0;const A=candidate.field,B=G.field;for(let i=0;i<A.length;i+=3){const k=i/3,x=k%N/(N-1),y=(k/N|0)/(N-1),wp=.45+Math.exp(-7*((x-G.fx)**2+(y-G.fy)**2));for(let j=0;j<3;j++)distance+=wp*(Math.abs(A[i+j]-B[i+j])*.52+Math.abs((A[i+j]-candidate.mean[j])-(B[i+j]-G.mean[j]))*.48);edges+=wp*Math.abs(candidate.texture[k]-G.texture[k])*31}for(let x=0;x<N;x++)edges+=1100*Math.abs(gaussLine(candidate.ridge,x)-gaussLine(G.ridge,x));return distance/(N*N*3)+edges/(N*N)}
-export function summarize(cnv,make){const small=make(GRID,GRID),c=small.getContext('2d',{willReadFrequently:true});c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(cnv,0,0,GRID,GRID);const a=c.getImageData(0,0,GRID,GRID).data,field=[];for(let i=0;i<a.length;i+=4)field.push(a[i],a[i+1],a[i+2]);return analyze(field,field.slice(3*84,3*84+3))}
-export function constrain(cnv,G,make){if(!G)return cnv;const w=cnv.width,h=cnv.height,raw=make(w,h),r=raw.getContext('2d',{willReadFrequently:true});r.drawImage(cnv,0,0);const src=summarize(raw,make),ctx=cnv.getContext('2d',{willReadFrequently:true});const H=[];
- for(let j=0;j<GRID;j++){const d=(gaussLine(G.ridge,j)-gaussLine(src.ridge,j)),max=.17+.09*G.coherence;H[j]=clamp(d*1.35,-max,max)*clamp((G.energy+9)/29,.38,1)}
- // Warp the candidate's broad sky/land boundary into the selected contour before transfer.
- ctx.clearRect(0,0,w,h);const band=Math.max(1,Math.ceil(w/500));for(let x=0;x<w;x+=band){const a=x/(w-1)*(GRID-1),k=Math.floor(a),v=a-k,off=(H[k]*(1-v)+H[Math.min(GRID-1,k+1)]*v)*h,sy=clamp(gaussLine(src.ridge,k)*(1-v)+gaussLine(src.ridge,Math.min(GRID-1,k+1))*v,.24,.74)*h,dy=clamp(sy+off,h*.025,h*.975);ctx.drawImage(raw,x,0,Math.min(band,w-x),sy,x,0,Math.min(band,w-x),dy+.5);ctx.drawImage(raw,x,sy,Math.min(band,w-x),h-sy,x,dy,Math.min(band,w-x),h-dy)}
+export function summarize(cnv,make,region){const small=make(GRID,GRID),c=small.getContext('2d',{willReadFrequently:true});c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';if(region)c.drawImage(cnv,region.x*cnv.width,region.y*cnv.height,region.w*cnv.width,region.h*cnv.height,0,0,GRID,GRID);else c.drawImage(cnv,0,0,GRID,GRID);const a=c.getImageData(0,0,GRID,GRID).data,field=[];for(let i=0;i<a.length;i+=4)field.push(a[i],a[i+1],a[i+2]);return analyze(field,field.slice(3*84,3*84+3))}
+export function constrain(cnv,G,make){if(!G)return cnv;const w=cnv.width,h=cnv.height,ctx=cnv.getContext('2d',{willReadFrequently:true}),src=summarize(cnv,make),raw=ctx.getImageData(0,0,w,h).data,out=ctx.createImageData(w,h),d=out.data,H=[];
+ for(let j=0;j<GRID;j++){const delta=(gaussLine(G.ridge,j)-gaussLine(src.ridge,j)),max=.17+.09*G.coherence;H[j]=clamp(delta*1.35,-max,max)*clamp((G.energy+9)/29,.38,1)}
+ // One CPU warp, bounded storage. Repeatedly drawing a multi-megapixel
+ // mutable surface per strip can cause drivers to retain hundreds of snapshots.
+ const mid=new Float32Array(w),up=new Float32Array(w),down=new Float32Array(w),srcMid=new Float32Array(w);for(let x=0;x<w;x++){const a=x/(w-1)*(GRID-1),k=a|0,v=a-k,off=(H[k]*(1-v)+H[Math.min(GRID-1,k+1)]*v)*h,sy=clamp(gaussLine(src.ridge,k)*(1-v)+gaussLine(src.ridge,Math.min(GRID-1,k+1))*v,.24,.74)*h,dy=clamp(sy+off,h*.025,h*.975);mid[x]=dy;srcMid[x]=sy;up[x]=sy/dy;down[x]=(h-sy)/(h-dy)}
+ for(let y=0,n=0;y<h;y++)for(let x=0;x<w;x++,n+=4){const yy=clamp(y<mid[x]?y*up[x]:srcMid[x]+(y-mid[x])*down[x],0,h-1),y0=yy|0,f=yy-y0,i=4*(y0*w+x),j=4*(Math.min(h-1,y0+1)*w+x);for(let k=0;k<3;k++)d[n+k]=raw[i+k]*(1-f)+raw[j+k]*f;d[n+3]=255}ctx.putImageData(out,0,0);
  const own=summarize(cnv,make),pix=ctx.getImageData(0,0,w,h),a=pix.data,N=GRID;const f=G.field,o=own.field;const tm=G.rgb,preserve=clamp(.72+.002*(G.energy-10)+.12*G.coherence,.68,.89),gL=G.mean.reduce((s,x,i)=>s+[.25,.62,.13][i]*x,0);
  // Original fine oil details and contrast remain; low-frequency color geometry is inherited.
  const map=new Float32Array(N*N*3);for(let i=0;i<N*N;i++){const xx=(i%N)/(N-1)-G.fx,yy=(i/N|0)/(N-1)-G.fy,wf=.58*Math.exp(-34*(xx*xx+yy*yy)),j=i*3;for(let k=0;k<3;k++){const target=f[j+k]*(1-wf)+G.focus[k]*wf,rec=(G.energy<13?.39:.29)*(1-.44*G.coherence)*(lum(o[j],o[j+1],o[j+2])-lum(...own.mean));map[j+k]=preserve*(target-o[j+k])+.065*(tm[k]-own.mean[k])+rec}}
  for(let y=0,i=0;y<h;y++){const Y=y/(h-1)*(N-1),iy=Y|0,v=Y-iy;for(let x=0;x<w;x++,i+=4){const X=x/(w-1)*(N-1),ix=X|0,u=X-ix,j=(iy*N+ix)*3,jr=(iy*N+Math.min(ix+1,N-1))*3,jb=(Math.min(iy+1,N-1)*N+ix)*3,jbr=(Math.min(iy+1,N-1)*N+Math.min(ix+1,N-1))*3;
   for(let k=0;k<3;k++){const d=(map[j+k]*(1-u)+map[jr+k]*u)*(1-v)+(map[jb+k]*(1-u)+map[jbr+k]*u)*v;a[i+k]=clamp(a[i+k]+d,0,255)}
  }}ctx.putImageData(pix,0,0);return cnv}
-export function revealMap(G,p,n=52){const a=new Uint8ClampedArray(n*n*4),t=smooth(.625,.992,p),N=GRID,phi=G.angle,co=G.coherence;
- for(let y=0,i=0;y<n;y++)for(let x=0;x<n;x++,i+=4){const xx=x/(n-1),yy=y/(n-1),dx=xx-G.fx,dy=yy-G.fy,par=dx*Math.cos(phi)+dy*Math.sin(phi),per=-dx*Math.sin(phi)+dy*Math.cos(phi),dist=Math.sqrt(par*par*(1-.24*co)+per*per*(1+.32*co)),edge=G.texture[Math.round(yy*(N-1))*N+Math.round(xx*(N-1))],bord=Math.min(xx,1-xx,yy,1-yy);let alpha=smooth(-.09,.12,t*1.45-.68*dist-.10+edge*.095);a[i]=a[i+1]=a[i+2]=255;a[i+3]=Math.round(255*alpha*smooth(0,.18,t))}return a}
+
+export function anchorCoarse(cnv,G,make){if(!G)return cnv;const N=GRID,w=cnv.width,h=cnv.height,g=cnv.getContext('2d',{willReadFrequently:true}),im=g.getImageData(0,0,w,h),a=im.data;
+ for(let it=0;it<3;it++){const t=summarize(cnv,make),d=new Float32Array(N*N*3);
+  for(let k=0;k<d.length;k++)d[k]=(G.field[k]-t.field[k])*(it===0?.91:.69);
+  for(let y=0,i=0;y<h;y++){let Y=clamp((y+.5)/h*N-.5,0,N-1),iy=Y|0,v=Y-iy;for(let x=0;x<w;x++,i+=4){let X=clamp((x+.5)/w*N-.5,0,N-1),ix=X|0,u=X-ix,j=(iy*N+ix)*3,jr=(iy*N+Math.min(ix+1,N-1))*3,jb=(Math.min(iy+1,N-1)*N+ix)*3,jbr=(Math.min(iy+1,N-1)*N+Math.min(ix+1,N-1))*3;
+   for(let k=0;k<3;k++)a[i+k]+=(d[j+k]*(1-u)+d[jr+k]*u)*(1-v)+(d[jb+k]*(1-u)+d[jbr+k]*u)*v}}g.putImageData(im,0,0)
+ }return cnv}

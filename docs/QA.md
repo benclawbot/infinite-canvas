@@ -1,21 +1,24 @@
-# Release verification: detail-matched Infinite Canvas (V2)
+# Release verification: physical brushstroke windows (V4 renderer)
 
-## Actual browser
-The shipped entry was opened in a managed Chrome Sites preview. Starting at **The Gilded Riviera**, a wheel gesture over a particular patch of blue sky first magnified the original sky pigment across the screen; no small paintings appeared across the rest of the canvas. The same point then opened a full blue waterfront, **The Cerulean Passage, Layer 1**. The reverse journey passed the opening and reached **Layer −2**; Home restored the original painting. No application JavaScript errors were observed. The unrelated browser extension reported a metadata warning.
+## What was actually checked
 
-## Image evidence
-[Four five-frame sequences, from selected source to whole target](detail-journeys.jpg) · [Blue branch](blue-detail.jpg) · [Amber branch](ochre-detail.jpg) · [390 × 844 canvas fixture](portrait-view.jpg).
-The sequence is generated with the production canvas compositor. Each first frame is annotated only for comparison. The other columns are not mockups. The mobile still is from an app-input fixture, not a physical smartphone screenshot.
+- In a **real desktop Chrome** Sites preview, the opening blue-and-gold water stroke was visible before selection. Moving nearer enlarged the stroke and surrounding sailboat/shore together; the canal eventually occupied the whole painting and the title became **The Ochre Grand Canal, Layer 1**. Home restored **The Gilded Riviera**, then zoom-out reached **A Northern Passage, Layer −1**. The browser emitted an unrelated extension metadata warning; no application exception was seen.
+- The [seven-second film](brushstroke-zoom.mp4) contains **168 individually rendered production-camera frames, 640 × 426 at 24 fps**, including the reverse. It is a deterministic native Canvas2D reproduction, not footage recorded from a phone and not a slideshow of keyframes. The [progression sheet](detail-journeys.jpg) has nine moments from the first branch, plus unscaled, unsharpened crops. The full landing contains Venetian façades and gondolas, not a dissolving parent.
+- Wheel, pinch, tap, Drift, menu, share, home and control visibility were exercised with the actual app handlers and a 390 × 844 software canvas. No physical Android or iPhone was tested, and no minimum frame rate is claimed. A low-memory fallback uses a bounded set of render surfaces and texture tiles; rapid gestures no longer cause the test runner to be killed.
 
-## Reproducible tests
-With the optional `@napi-rs/canvas` adapter installed: `node --test tests/*.test.mjs` → **20 passed, 0 failed, 0 skipped**. This includes the historical arithmetic tests and these V2-specific checks:
+## What “maintains fine detail” means
 
-- Opposite diagonal silhouettes built out of the **same two pigments** produce materially different outputs, each closer to its own source silhouette than to the opposite one. This guards against a simple global tint.
-- Blue sky, ochre hillside, water and foliage are sampled from the real opening. They produce four different addresses and retain the mean source pigment within 24 RGB levels per channel across all four samples. Each uses a different principal foreground from its parent.
-- Before the selected patch fills the view, the rendered pixels match the corresponding **crop of the original painting**; the compositor requests no child then. The final handoff matches one whole rendered child image. Reversing an in-progress transition restores the same frame pixels.
-- The actual two-pointer pinch, wheel, Drift, menu, share link, Home and hide-control handlers run in a 390 × 844 DOM fixture with a real Canvas2D rasterizer and main-thread fallback. The opening returns with the same pixel samples after a round trip.
-- Route tests travel **2,048 levels out and back**, and **2,048 levels in and back**, with a lightweight material provider. They test the absence of a depth cliff and exact route retracing, not the wall-clock performance of rendering four thousand large paintings.
-- View serialization round-trips a selected detail, fractional progress, a branch and a negative-level natural return path. Selecting a different nearby point changes the route.
-- Additional tests cover deterministic image pixels, 2,000 base material plans and the completeness and provenance of every shipped pigment and preview atlas cell.
+Finer directional pigment marks are generated at stable positions on the painting as magnification increases. They follow local color and flow instead of adding fresh noise on every animation frame. A flat-pigment fixture verified measurable high-frequency structure at **1×, 4×, 16× and 64×**. A paused view reproduced the same pixels; a three-pixel pan moved the same bristles three pixels.
 
-**Limits:** A physical iPhone/Android device, hardware-specific frame rate and cross-browser bit-for-bit color equivalence were not tested. The atlas has no designated terminal painting, but a finite collection of original art materials, physical memory and browser limits on the length of shareable links.
+For the filmed canal path, the **median** high-frequency response of 48-pixel patches measured **5.79–10.48** over nine uncompressed frames (mean absolute four-neighbor luminance Laplacian in 8-bit image units). It was 5.79 in the overview, 6.61 halfway and 7.31 at the full canal landing. [Measurements and exact definition](sharpness.json). This is a useful check for disappearing fine texture, not a proof that every patch is equally sharp. Distant scenery and broad oil marks can still be soft, reference fragments have finite resolution, and the worker has a finite memory budget.
+
+## Reproducible regression suite
+
+`node --test --test-concurrency=1 tests/*.test.mjs` with optional `@napi-rs/canvas`: **22 passed · 0 failed · 0 skipped**.
+
+- Rendering a parent with or without its landmark changes only the physical stroke area. The miniature already exists at rest, before zoom input. The zoom rectangle follows its geometric scale at intermediate progress. Entering it reaches the same complete child as an independent render, and reversal restores the exact intermediate and opening pixels.
+- Generating a new outer level preserves the known inner seed painting inside its established stroke. The almost-complete join is compared to the real opening artwork; the exact outward/inward round trip restores its pixels.
+- Arbitrary sky, hillside, water and foliage coordinates create independent fine strokes rather than snapping to the featured mark. Opposite silhouettes constructed from identical pigments steer different fitted shapes.
+- Route arithmetic went **2,048 levels inward and back**, and **2,048 levels outward and back** against a lightweight material provider. This checks addressing, not the speed of painting four thousand frames. Seed/branch/fraction share serialization and invalid-input rejection are covered.
+- Every shipped pigment and preview has a checked source record. All nine paint families are reachable; 2,000 material plans load only declared assets.
+- Candidate selection uses a small reproducible study; high-resolution fallback and worker work cannot change the selected address. Slight pixel variations between browser rasterizers remain possible.

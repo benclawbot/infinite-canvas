@@ -1,26 +1,45 @@
-import {paintStudy,plan,needed,TITLES} from './studio.mjs';import {random,hash,DEFAULT_SEED} from './atlas.mjs';import {probe,summarize,score,childSpec,constrain,revealMap,STEP,lensBox} from './match.mjs';import {uq,q} from './journey.mjs';
-export function renderSpec(target,spec,assets,make,quality=1){paintStudy(target,spec,assets,quality);if(spec.guide)constrain(target,spec.guide,make);return target}
+import {paintStudy,plan,needed,TITLES} from './studio.mjs?edition=4.1';import {random,hash,DEFAULT_SEED} from './atlas.mjs?edition=4.1';import {probe,summarize,score,childSpec,constrain,anchorCoarse,STEP,lensBox,boxAt} from './match.mjs?edition=4.1';import {uq,q} from './journey.mjs?edition=4.1';
+import {geometry,markerCoordinates,rawMarks,clipStroke,rim,isInside} from './strokes.mjs?edition=4.1';
+import {makeOutpaint} from './outpaint.mjs?edition=4.1';
+import {makePigmentField} from './pigment-detail.mjs?edition=4.1';
+import {natural,GRID,colorAt} from './match.mjs?edition=4.1';
+const S={x:.31,y:.31,w:.38,h:.38};
+export function renderWide(target,spec,assets,make,quality=1){paintStudy(target,spec,assets,quality);if(spec.guide){constrain(target,spec.guide,make);bindPigment(target,spec.guide,make)}return target}
+function bindPigment(target,G,make){if(!G.context)return;const own=summarize(target,make),far=G.context,w=target.width,h=target.height,g=target.getContext('2d',{willReadFrequently:true}),pic=g.getImageData(0,0,w,h),a=pic.data,c=G.cut,N=13,d=new Float32Array(N*N*3);for(let i=0;i<d.length;i++)d[i]=far.field[i]-own.field[i];
+ for(let y=0,i=0;y<h;y++){const v=(y+.5)/h,Y=Math.min(N-1,Math.max(0,v*N-.5)),j=Y|0,fy=Y-j;for(let x=0;x<w;x++,i+=4){const u=(x+.5)/w,X=Math.min(N-1,Math.max(0,u*N-.5)),k=X|0,fx=X-k,ix=(j*N+k)*3,jx=(j*N+Math.min(N-1,k+1))*3,iy=(Math.min(N-1,j+1)*N+k)*3,jy=(Math.min(N-1,j+1)*N+Math.min(N-1,k+1))*3,du=Math.abs((u-.5)/c.w),dv=Math.abs((v-.5)/c.h),edge=Math.min(1,Math.max(0,(Math.max(du,dv)-.24)/.48)),gain=.08+.92*edge*edge*(3-2*edge);for(let z=0;z<3;z++){a[i+z]+=gain*((d[ix+z]*(1-fx)+d[jx+z]*fx)*(1-fy)+(d[iy+z]*(1-fx)+d[jy+z]*fx)*fy)}}}g.putImageData(pic,0,0)}
+export function cutWide(target,wide,spec){const r=spec.guide?.cut||{x:0,y:0,w:1,h:1},c=target.getContext('2d');c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(wide,r.x*wide.width,r.y*wide.height,r.w*wide.width,r.h*wide.height,0,0,target.width,target.height);return target}
+export function renderSpec(target,spec,assets,make,quality=1){if(!spec.guide)return renderWide(target,spec,assets,make,quality);const w=Math.ceil(target.width/S.w);return cutWide(target,renderWide(make(w,Math.round(w/1.5)),spec,assets,make,quality),spec)}
 export const detailTitles={fjord:'The Cerulean Passage',grove:'Beneath the Green Canopy',alpine:'The Pearl Summits',mesa:'The Ochre Bluffs',vineyard:'The Golden Terraces',nocturne:'A Violet Nocturne',riviera:'The Painted Anchorage',arcade:'The Garden Arcade',aurora:'Emerald Afterglow'};
-export function titleFor(sp){return sp.guide?detailTitles[sp.kind]:TITLES[sp.kind]}
-export function makeAtelier({make,materials,opening}){const low=new Map,pairs=new Map,outer=new Map,trim=(m,n)=>{while(m.size>n)m.delete(m.keys().next().value)},take=(m,k)=>{if(!m.has(k))return null;const v=m.get(k);m.delete(k);m.set(k,v);return v};
- function canonical(sp){let a=take(low,sp.id);if(a)return a;a=make(390,260);if(sp.id==='opening:'+DEFAULT_SEED)a.getContext('2d').drawImage(opening,0,0,390,260);else renderSpec(a,sp,materials,make,.5);low.set(sp.id,a);trim(low,18);return a}
- function derive(sp,x,y){const id=sp.id+'|'+x+','+y;let cached=take(pairs,id);if(cached)return cached;const guide=probe(canonical(sp),uq(x),uq(y),make);let best=Infinity,choice;
-  for(let k=0;k<6;k++){const opt=childSpec(sp,x,y,guide,k),thumb=make(111,74);opt.avoidFront=plan(sp).front;paintStudy(thumb,opt,materials,0);let info=summarize(thumb,make),cost=score(info,guide)+Math.max(0,13-info.energy)*.85;if(cost<best){best=cost;choice=opt}}
-  const value={spec:choice,guide};pairs.set(id,value);trim(pairs,52);return value}
- function matchOuter(sp,target){const id=sp.id+'^'+target.id;let c=take(outer,id);if(c)return c;const art=canonical(sp),desired=summarize(canonical(target),make),rx=random(hash(id));let best=Infinity,find;
-  for(let y=0;y<4;y++)for(let x=0;x<6;x++){const X=q(.10+.8*(x+rx()*.65)/5.65),Y=q(.10+.8*(y+rx()*.65)/3.65),g=probe(art,uq(X),uq(Y),make),v=score(g,desired);if(v<best){find={x:X,y:Y,guide:g};best=v}}outer.set(id,find);trim(outer,18);return find}
- return{canonical,derive,matchOuter}
+export function titleFor(sp){return ({canal:'The Ochre Grand Canal',terrace:'The Sunlit Colonnade',garden:'Garden on the Seine',cypresses:'The Cypress Meadows',lagoon:'The Painted Lagoon'})[sp.motif]||(sp.guide?detailTitles[sp.kind]:TITLES[sp.kind])}
+export function makeAtelier({make,materials,opening}){const low=new Map,wides=new Map,pairs=new Map,markCache=new Map,trim=(m,n)=>{while(m.size>n)m.delete(m.keys().next().value)},take=(m,k)=>{if(!m.has(k))return null;const v=m.get(k);m.delete(k);m.set(k,v);return v};
+ function canonical(sp){let a=take(low,sp.id);if(a)return a;a=make(390,260);if(sp.id==='opening:'+DEFAULT_SEED)a.getContext('2d').drawImage(opening,0,0,390,260);else if(sp.guide)cutWide(a,wide(sp),sp);else renderWide(a,sp,materials,make,.5);low.set(sp.id,a);trim(low,20);return a}
+ function wide(sp){if(!sp.guide)return canonical(sp);let a=take(wides,sp.id);if(a)return a;a=renderWide(make(438,292),sp,materials,make,.43);wides.set(sp.id,a);trim(wides,28);return a}
+ function probeAt(sp,x,y,span){return probe(canonical(sp),uq(x),uq(y),make,GRID,span)}
+ function marker(sp,x,y,major){const t=geometry(sp,x,y,major),g=probeAt(sp,x,y,t.outer.w*.57);let ang=.22*Math.sin(2*g.angle);if(sp.id==='opening:'+DEFAULT_SEED)ang=major===0?.047:ang;return geometry(sp,x,y,major,ang)}
+ function marks(sp){let ans=take(markCache,sp.id);if(ans)return ans;ans=markerCoordinates(sp).map(([x,y],i)=>marker(sp,x,y,i));markCache.set(sp.id,ans);trim(markCache,32);return ans}
+ function hit(sp,x,y){return marks(sp).find(m=>isInside(m,x,y))||null}
+ function derive(sp,x,y){const id=sp.id+'|'+x+','+y;let cached=take(pairs,id);if(cached)return cached;
+  const m=marks(sp).find(t=>t.x===x&&t.y===y)||marker(sp,x,y,-1),guide=probeAt(sp,x,y,m.outer.w*.60);guide.cut=m.cut;guide.stroke=m;guide.context=summarize(canonical(sp),make,m.outer);
+  if(m.major===0&&BigInt(sp.level)<0n){const v={spec:natural(sp.world,BigInt(sp.level)+1n),guide,auto:true};pairs.set(id,v);trim(pairs,55);return v}
+  let best=Infinity,choice;const avoid=plan(sp).front;for(let k=0;k<3;k++){const opt=childSpec(sp,x,y,guide,k),thumb=make(96,64);opt.avoidFront=avoid;const bank={fjord:['canal','lagoon','garden'],alpine:['terrace','garden','lagoon'],grove:['cypresses','garden'],vineyard:['cypresses','terrace'],mesa:['terrace','canal'],riviera:['canal','lagoon'],arcade:['canal','terrace'],nocturne:['lagoon','garden'],aurora:['garden','lagoon']};const ms=bank[guide.family]||bank.riviera;opt.motif=(sp.id==='opening:'+DEFAULT_SEED&&m.major===0)?'canal':ms[opt.seed%ms.length];paintStudy(thumb,opt,materials,0);const info=summarize(thumb,make,S),cost=score(info,guide)+Math.max(0,13-info.energy)*.68;if(cost<best){best=cost;choice=opt}}
+  const val={spec:choice,guide};pairs.set(id,val);trim(pairs,55);return val}
+ function matchOuter(sp){const m=marks(sp)[0],v=derive(sp,m.x,m.y);return{x:m.x,y:m.y,guide:v.guide}}
+ return{canonical,wide,marks,hit,derive,matchOuter}
 }
-export function makePlayer(make){let ink=make(1,1),mask=make(50,50),mctx=mask.getContext('2d'),mdata=mctx.createImageData(50,50),lastPaint=null,lastStep=-1;
- // One active painting plus its selected detail only; this module has no neighbor/grid rendering.
- return function draw(target,j,get){const ctx=target.getContext('2d'),W=target.width,H=target.height,p=j.p,E=j.edge,base=get(j.node.spec),child=E&&p>.625?get(E.to.spec):null;
-  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';const sw=Math.min(W,H*1.5),sh=sw/1.5,ox=(W-sw)/2,oy=(H-sh)/2;
-  // A quiet, single-pigment gallery matte preserves the complete horizontal composition on a phone.
-  const shade=E&&p>.35?E.guide.mean:[48,58,59],grad=ctx.createLinearGradient(0,0,0,H);grad.addColorStop(0,'rgb('+shade.map(v=>Math.round(v*.18+6)).join(',')+')');grad.addColorStop(.5,'rgb('+shade.map(v=>Math.round(v*.36+8)).join(',')+')');grad.addColorStop(1,'rgb('+shade.map(v=>Math.round(v*.12+5)).join(',')+')');ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
-  const box=E?lensBox(p,E.box):{x:0,y:0,w:1,h:1};ctx.drawImage(base,box.x*base.width,box.y*base.height,box.w*base.width,box.h*base.height,ox,oy,sw,sh);
-  if(child){const iw=Math.min(1070,Math.max(320,Math.round(sw))),ih=Math.round(iw/1.5);if(ink.width!==iw){ink=make(iw,ih);lastStep=-1}const prog=Math.round(p*200);
-   if(lastPaint!==child||lastStep!==prog){let ig=ink.getContext('2d');ig.setTransform(1,0,0,1,0,0);ig.globalCompositeOperation='source-over';ig.clearRect(0,0,iw,ih);ig.drawImage(child,0,0,iw,ih);if(p<.997){mdata.data.set(revealMap(E.guide,p,50));mctx.putImageData(mdata,0,0);ig.globalCompositeOperation='destination-in';ig.drawImage(mask,0,0,iw,ih);ig.globalCompositeOperation='source-over'}lastPaint=child;lastStep=prog}
-   ctx.drawImage(ink,ox,oy,sw,sh)
-  }ctx.restore();return {x:ox,y:oy,w:sw,h:sh}
+const FULL={x:0,y:0,w:1,h:1};
+function inside(R,a,b){return a>=R.x&&a<=R.x+R.w&&b>=R.y&&b<=R.y+R.h}
+function intersects(A,B){return A.x<B.x+B.w&&A.x+A.w>B.x&&A.y<B.y+B.h&&A.y+A.h>B.y}
+function sourcePieces(g,im,cut,raw){g.drawImage(im,0,0,1,1)}
+export function makePlayer(make){const rims=new Map,grain=makePigmentField(make),envelope=makeOutpaint(make);function edges(g,m,v){let r=rims.get(m.seed);if(!r){r=make(520,347);const t=r.getContext('2d');t.scale(r.width,r.height);rim(t,m,v.guide);rims.set(m.seed,r);while(rims.size>25)rims.delete(rims.keys().next().value)}g.drawImage(r,0,0,1,1)}
+ return function draw(target,j,get){const ctx=target.getContext('2d'),W=target.width,H=target.height,E=j.edge,p=j.p,sw=Math.min(W,H*1.5),sh=sw/1.5,ox=(W-sw)/2,oy=(H-sh)/2,api=j.api;
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.fillStyle='#152320';ctx.fillRect(0,0,W,H);ctx.translate(ox,oy);ctx.beginPath();ctx.rect(0,0,sw,sh);ctx.clip();ctx.scale(sw,sh);
+  function landscape(sp,b,options={}){const im=get(sp),g=ctx;g.drawImage(im,b.x*im.width,b.y*im.height,b.w*im.width,b.h*im.height,0,0,1,1);g.save();g.scale(1/b.w,1/b.h);g.translate(-b.x,-b.y);if(api.canonical)grain(g,sp,api.canonical(sp),b,sw,FULL);
+   const M=api.marks?.(sp)||[],extra=options.extra,found=extra&&M.some(m=>m.x===extra.x&&m.y===extra.y);for(const m of extra&&!found?[...M,extra]:M){if(!intersects(m.outer,b))continue;const active=options.edge&&options.edge.x===m.x&&options.edge.y===m.y?options.edge:null,rec=active?{spec:active.to.spec,guide:active.guide}:api.derive(sp,m.x,m.y);drawMark(m,rec,b,active||null,options.depth??0)}g.restore()}
+  function drawMark(m,v,parentView,active,depth){const g=ctx,O=m.outer,cp=m.cut;g.save();g.translate(O.x,O.y);g.scale(O.w,O.h);g.save();clipStroke(g,m);g.clip();const apparent=sw*O.w/parentView.w,wide=apparent<235&&api.wide?api.wide(v.spec):get(v.spec,true);if(v.spec.guide)sourcePieces(g,wide,cp,true);else{g.drawImage(envelope(v.spec,wide,cp),0,0,1,1);g.drawImage(wide,cp.x,cp.y,cp.w,cp.h)}
+   // A miniature contains its own next strokes before its enclosing brush edge
+   // ever leaves the screen. Sub-pixel marks are culled only for sampling cost.
+   const size=sw*m.box.w/parentView.w,R=m.box,nextBounds={x:(parentView.x-R.x)/R.w,y:(parentView.y-R.y)/R.h,w:parentView.w/R.w,h:parentView.h/R.h};if(depth===0&&size>80&&api.canonical){g.save();g.translate(cp.x,cp.y);g.scale(cp.w,cp.h);const ext={x:-cp.x/cp.w,y:-cp.y/cp.h,w:1/cp.w,h:1/cp.h};grain(g,v.spec,api.canonical(v.spec),nextBounds,sw,ext);g.restore()}if(depth===0&&size>8&&api.marks){const R=m.box,nextBounds={x:(parentView.x-R.x)/R.w,y:(parentView.y-R.y)/R.h,w:parentView.w/R.w,h:parentView.h/R.h};g.save();g.translate(cp.x,cp.y);g.scale(cp.w,cp.h);g.beginPath();g.rect(0,0,1,1);g.clip();for(const child of api.marks(v.spec)){if(intersects(child.outer,nextBounds))drawMark(child,api.derive(v.spec,child.x,child.y),nextBounds,null,1)}g.restore()}
+   g.restore();edges(g,m,v);g.restore()}
+  const b=E?lensBox(p,E.box):FULL;if(E&&p>=1-1e-9){landscape(E.to.spec,FULL,{depth:0})}else{const resume=j.node.resume,selected=E||resume;landscape(j.node.spec,b,{edge:selected,extra:selected?.guide?.stroke,depth:0})}ctx.restore();return{x:ox,y:oy,w:sw,h:sh}
  }
 }
