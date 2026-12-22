@@ -1,0 +1,51 @@
+[
+  {
+    "id": "52189",
+    "title": "The Artist's Garden at V\u00e9theuil by Claude Monet",
+    "source": "https://www.nga.gov/artworks/52189-artists-garden-vetheuil",
+    "image": "https://api.nga.gov/iiif/9fc88734-2f9a-4da8-8d46-2b570b201223/full/!1500,1200/0/default.jpg",
+    "rights": "Public domain per NGA artwork media statement"
+  },
+  {
+    "id": "163323",
+    "title": "Green Wheat Fields, Auvers by Vincent van Gogh",
+    "source": "https://www.nga.gov/artworks/163323-green-wheat-fields-auvers",
+    "image": "https://api.nga.gov/iiif/b479275a-4f8a-4702-83c2-9dcc4cbe60ce/full/!1500,1200/0/default.jpg",
+    "rights": "Public domain per NGA artwork media statement"
+  },
+  {
+    "id": "46655",
+    "title": "The Seine at Giverny by Claude Monet",
+    "source": "https://www.nga.gov/artworks/46655-seine-giverny",
+    "image": "https://api.nga.gov/iiif/9b536eb8-6b53-42d5-aa3c-5e8b02f0b37a/full/!1500,1200/0/default.jpg",
+    "rights": "Public domain per NGA artwork media statement"
+  },
+  {
+    "id": "61374",
+    "title": "The Bridge at Argenteuil by Claude Monet",
+    "source": "https://www.nga.gov/artworks/61374-bridge-argenteuil",
+    "image": "https://api.nga.gov/iiif/7372b15a-3830-43bf-8c41-4836619312b7/full/!1500,1200/0/default.jpg",
+    "rights": "Public domain per NGA artwork media statement"
+  },
+  {
+    "id": "46089",
+    "title": "The Dogana and Santa Maria della Salute, Venice by Joseph Mallord William Turner",
+    "source": "https://www.nga.gov/artworks/46089-dogana-and-santa-maria-della-salute-venice",
+    "image": "https://api.nga.gov/iiif/132e789c-27da-4f54-a68d-3e2b691a9448/full/!1500,1200/0/default.jpg",
+    "rights": "Public domain per NGA artwork media statement"
+  },
+  {
+    "id": "52186",
+    "title": "Argenteuil by Claude Monet",
+    "source": "https://www.nga.gov/artworks/52186-argenteuil",
+    "image": "https://api.nga.gov/iiif/c6780a7f-2720-433c-9562-552c996c6d04/full/!1500,1200/0/default.jpg",
+    "rights": "Public domain per NGA artwork media statement"
+  },
+  {
+    "id": "61378",
+    "title": "Waterloo Bridge, London, at Sunset by Claude Monet",
+    "source": "https://www.nga.gov/artworks/61378-waterloo-bridge-london-sunset",
+    "image": "https://api.nga.gov/iiif/e5c0853d-e3ac-49c2-884e-c0ac3b0af597/full/!1500,1200/0/default.jpg",
+    "rights": "Public domain per NGA artwork media statement"
+  }
+]

@@ -1,0 +1,4 @@
+source-material/
+node_modules/
+.DS_Store
+research/terrain-study.webp
